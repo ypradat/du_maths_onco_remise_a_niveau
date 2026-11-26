@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Régression et matrices</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="assets/deck.css">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] },
+    svg: { fontCache: 'global' },
+    options: { ignoreHtmlClass: 'no-math' }
+  };
+</script>
+<script defer src="vendor/mathjax/tex-svg-full.js"></script>
+</head>
+<body>
+<main class="deck" data-block="DU Maths Onco · Séance régression et matrices">
+
+<section class="slide title paper-grid" data-title="Régression et matrices">
+  <p class="eyebrow">DU Maths Onco · Remise à niveau maths · Séance du vendredi</p>
+  <h1>Régression et matrices</h1>
+  <p class="subtitle">Prédire un âge, distinguer deux cancers, et l'algèbre linéaire qui fait tourner les deux</p>
+  <p class="meta">Yoann Pradat · Gustave Roussy — Université Paris-Saclay</p>
+  <aside class="notes">
+    <p>Annoncer le déroulé et les deux temps de pratique : 1 h de régression, 30 min de notebook, pause, 1 h de matrices, 30 min de notebook.</p>
+    <p>Prévenir d'emblée : la première heure n'utilise aucune algèbre matricielle. Les matrices arrivent en deuxième partie, et c'est à ce moment-là que l'on rouvre le code de la régression pour voir ce qu'il fait vraiment.</p>
+  </aside>
+</section>
+
+<section class="slide question paper-grid" data-title="Deux questions, un seul jeu de données">
+  <p class="eyebrow">Le fil de la séance</p>
+  <h2>Deux questions, un seul jeu de données<span class="hl">.</span></h2>
+  <div class="cols" style="margin-top:34px">
+    <div class="box prop"><span class="label">Question 1 · un nombre</span>
+      <p>Peut-on prédire l'<b>âge au diagnostic</b> d'une tumeur à partir de l'expression de ses gènes ?</p>
+      <p class="small muted">La cible est continue : c'est une <b>régression</b>.</p>
+    </div>
+    <div class="box prop fragment"><span class="label">Question 2 · une classe</span>
+      <p>Peut-on distinguer un <b>adénocarcinome</b> (LUAD) d'un <b>carcinome épidermoïde</b> (LUSC) à partir de la même expression ?</p>
+      <p class="small muted">La cible a deux valeurs : c'est une <b>classification</b>.</p>
+    </div>
+  </div>
+  <p class="small fragment">933 tumeurs pulmonaires du TCGA · 641 gènes · 38 âges manquants, donc 895 patients pour la question 1.</p>
+  <aside class="notes">
+    <p><b>~3 min.</b> Les données sont réelles (TCGA, poumon) et ce sont exactement celles du notebook de pratique : ce que l'on fait au tableau, ils le refont ensuite.</p>
+    <p>Faire nommer la différence entre les deux cibles : un nombre à prédire <i>versus</i> une étiquette à choisir. C'est cette différence qui va imposer deux modèles différents.</p>
+    <p>Préciser la composition : 479 LUSC et 454 LUAD, donc deux classes équilibrées — ce ne sera pas toujours le cas, on y revient.</p>
+  </aside>
+</section>
+
+<section class="slide divider paper-grid" data-section="Régression linéaire">
+  <span class="bignum">1</span>
+  <p class="eyebrow">Partie 1</p>
+  <h2>Régression linéaire</h2>
+  <p class="lead">Prédire un nombre : un modèle, un coût, une méthode pour trouver le meilleur réglage.</p>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression linéaire</p><h2>Un modèle, deux paramètres</h2></header>
+  <div class="cols w-6-4">
+    <div class="stack">
+      <div class="box def"><span class="label">Modèle</span>
+        <p class="small">On explique $y$ (l'âge) par une variable $x$ (l'expression d'un gène) :</p>
+        <p>$$\hat{y} = \theta_0 + \theta_1 x$$</p>
+        <p class="small">$\theta_0$ : valeur prédite quand $x = 0$<br>$\theta_1$ : variation de la prédiction par unité de $x$.</p>
+      </div>
+      <div class="box ex fragment" data-step="2"><span class="label">Ajuster</span>
+        <p class="small">On cherche les valeurs de $\theta_0$ et $\theta_1$ qui font passer la droite <b>au plus près</b> des points. « Au plus près » se définit : c'est la fonction de coût de la slide suivante.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="box prop fragment" data-step="1"><span class="label">Vocabulaire</span>
+        <p class="small">$y$ : variable cible, réponse, <i>target</i><br>
+        $x$ : variable explicative, prédicteur, <i>feature</i><br>
+        $\theta$ : paramètres, coefficients</p>
+        <p class="small">Une régression <b>univariée</b> a une seule variable explicative ; <b>multivariée</b>, plusieurs. Ne pas confondre avec « plusieurs variables à expliquer ».</p>
+      </div>
+      <div class="box warn fragment" data-step="3"><span class="label">Ce que le modèle ne dit pas</span>
+        <p class="small">Une pente non nulle n'est pas une preuve de causalité. L'âge n'est pas <i>provoqué</i> par l'expression de <span class="mono">NTHL1</span>.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>~5 min.</b> Partir de la fonction affine vue la veille : c'est le même objet, mais cette fois les paramètres ne sont pas donnés, il faut les choisir.</p>
+    <p>Insister sur le vocabulaire, qui varie d'un cours à l'autre : cible / réponse / target ; prédicteur / explicative / feature ; paramètres / coefficients / poids.</p>
+    <p>Le point causal est à dire maintenant, pas à la fin : une régression mesure une association conditionnelle, rien de plus.</p>
+  </aside>
+</section>
+
+<section class="slide" style="gap:14px">
+  <header><p class="eyebrow">Régression linéaire</p><h2>Le coût : une hauteur pour chaque droite</h2></header>
+  <div class="formula center" style="font-size:28px;line-height:1.5">
+    <p class="fragment" data-step="1">$d(\theta) = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}(y_i-\hat y_i)^2$</p>
+    <p class="fragment" data-step="2">$\phantom{d(\theta)} = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}[y_i-(\theta_0+\theta_1x_i)]^2$</p>
+  </div>
+  <div class="cols" style="flex:none;grid-template-rows:320px;align-items:start;gap:28px">
+    <svg id="fig-cost" class="plot" style="height:100%;overflow:hidden" aria-label="Âge et expression de NTHL1 : droite réglable et résidus"></svg>
+    <svg id="fig-cost-surface" class="plot fragment" style="height:100%;overflow:hidden;cursor:grab;touch-action:none" data-step="3" aria-label="Surface 3D du coût selon les deux coefficients. Glisser pour tourner la vue."></svg>
+  </div>
+  <div class="cols" style="gap:28px">
+    <div class="ctrl"><label for="cost-t0">$\theta_0$</label><input type="range" id="cost-t0" min="52" max="86" step="any" value="76"><output id="cost-t0-out"></output></div>
+    <div class="ctrl"><label for="cost-t1">$\theta_1$</label><input type="range" id="cost-t1" min="-0.28" max="0.16" step="any" value="0.08"><output id="cost-t1-out"></output></div>
+  </div>
+  <div class="row fragment" data-step="3" style="gap:12px">
+    <button type="button" class="btn primary" id="cost-opt">Animer vers le minimum</button>
+    <span class="small">Coût (320 tumeurs) : <b id="fig-cost-out">—</b> · RMSE : <b id="fig-cost-rmse">—</b></span>
+    <span class="small muted" style="margin-left:auto">Glisser pour tourner</span>
+    <button type="button" class="btn" id="cost-orbit-left" aria-label="Tourner à gauche">↶</button>
+    <button type="button" class="btn" id="cost-orbit-right" aria-label="Tourner à droite">↷</button>
+    <button type="button" class="btn" id="cost-orbit-reset">Vue initiale</button>
+  </div>
+  <p class="small center" style="min-height:1.38em"><strong id="cost-opt-out" aria-live="polite"></strong></p>
+  <aside class="notes"><p>D'abord, déplacer la droite et montrer les résidus rouges. Écrire le carré moyen avec ŷᵢ, puis remplacer ŷᵢ par le modèle. Révéler le bol : la même droite correspond maintenant à un point de la surface. Avec les 320 points affichés, le creux se trouve vers θ₀ = 68,27 et θ₁ = −0,0603 (RMSE ≈ 9,50 ans). Ce n’est pas l’erreur de test. Chercher le creux à la main, puis utiliser le bouton pour y amener la droite et révéler les valeurs. Le mouvement illustre le trajet vers l’optimum déjà calculé, pas des itérations de descente de gradient.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression linéaire</p><h2>Descendre vers le minimum, un pas à la fois</h2></header>
+  <div class="demo wide-panel">
+    <div class="figure"><svg id="fig-gd" class="plot" aria-label="Coût convexe à un paramètre, itérations et tangentes successives"></svg></div>
+    <div class="panel">
+      <div class="box prop"><span class="label">Un seul paramètre</span><p class="small">La pente de la tangente dit de quel côté le coût baisse. On avance dans ce sens, puis on recalcule la pente.</p></div>
+      <div class="row" style="flex-wrap:wrap">
+        <button type="button" class="btn primary" id="gd-step">Un pas</button>
+        <button type="button" class="btn" id="gd-run">Animer 6 pas</button>
+        <button type="button" class="btn" id="gd-reset">Recommencer</button>
+      </div>
+      <p class="small" id="gd-status" aria-live="polite"></p>
+      <p class="small fragment" data-step="1">Près du minimum, la tangente s'aplatit : à pas d'apprentissage constant, les déplacements raccourcissent.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Exemple schématique : d(θ) = (θ − 1)² + 1, départ θ = −3, pas d'apprentissage 0,17. Demander dans quel sens bouger avant de cliquer. La tangente du point courant est en rouge ; les anciennes sont grisées. Les petits traits fléchés au bas du repère indiquent les déplacements sur l'axe θ. Le pas est horizontal dans l'espace du paramètre : le nouveau coût se lit sur la courbe, pas sur la tangente.</p></aside>
+</section>
+
+<section class="slide board">
+  <header><p class="eyebrow">Au tableau</p><h2>Comment trouver le minimum : la descente de gradient</h2></header>
+  <div class="cols w-6-4">
+    <div class="stack">
+      <p class="small">On part d'un $\theta$ quelconque, on regarde dans quelle direction le coût baisse, on fait un petit pas, et on recommence.</p>
+      <div class="box prop"><span class="label">Mise à jour</span>
+        <p>$$\theta_j \leftarrow \theta_j - \alpha\,\frac{\partial d}{\partial \theta_j}$$</p>
+        <p class="small">$\alpha$ : taux d'apprentissage (le pas). Trop petit, c'est lent ; trop grand, ça diverge.</p>
+      </div>
+      <ol class="small fragment" data-step="2">
+        <li>Calculer les deux dérivées partielles au point courant.</li>
+        <li>Avancer dans la direction opposée au gradient.</li>
+        <li>Répéter jusqu'à ce que le coût ne baisse plus.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="box def fragment" data-step="1"><span class="label">Dérivées, cas simple</span>
+        <p class="small">Pour $d(\theta_0,\theta_1) = \frac{1}{n}\sum (y_i - \theta_0 - \theta_1 x_i)^2$ :</p>
+        <p>$$\frac{\partial d}{\partial \theta_0} = -\frac{2}{n}\sum r_i$$</p>
+        <p>$$\frac{\partial d}{\partial \theta_1} = -\frac{2}{n}\sum x_i r_i$$</p>
+        <p class="small">avec $r_i = y_i - \hat{y}_i$ le résidu.</p>
+      </div>
+      <div class="box warn fragment" data-step="3"><span class="label">Pourquoi c'est la méthode générale</span>
+        <p class="small">On utilise aussi la descente de gradient quand on ne dispose pas d'une formule directe. La convergence dépend notamment du choix du pas.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>~8 min.</b> C'est un rappel de la séance précédente : le paysage du coût est un bol, la descente de gradient y descend.</p>
+    <p>Faire écrire les deux dérivées au tableau pour un exemple à trois points, puis vérifier qu'elles s'annulent au même endroit que le minimum observé sur la surface de coût.</p>
+    <p>Le lien avec la suite : ces deux sommes $\sum r_i$ et $\sum x_i r_i$ sont exactement ce que calculera un produit matriciel après la pause. On le dira sans s'y attarder maintenant.</p>
+    <p>Anecdote utile : sur nos données réelles, la descente de gradient converge mais il faut standardiser les variables, sinon le pas doit être minuscule — on y revient avec la logistique.</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression linéaire</p><h2>Est-ce que ça prédit ? $R^2$ et RMSE</h2></header>
+  <div class="cols">
+    <div class="stack">
+      <div class="box def"><span class="label">Deux mesures</span>
+        <p class="small">$R^2 = 1 - \dfrac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$ &nbsp;·&nbsp; $\text{RMSE} = \sqrt{\dfrac{1}{n}\sum (y_i - \hat{y}_i)^2}$</p>
+      </div>
+      <div class="box prop fragment" data-step="2"><span class="label">Lecture</span>
+        <p class="small">$R^2$ : part de la variance expliquée. <b>Borné entre 0 et 1 sur les données d'entraînement seulement.</b></p>
+        <p class="small">RMSE : erreur moyenne, <b>dans l'unité de la cible</b> — ici des années. Toujours comparable à la dispersion des $y$.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="box ex"><span class="label">Notre régression de l'âge</span>
+        <table class="tbl" style="font-size:24px">
+          <tbody>
+            <tr><td>$R^2$ (test)</td><td>0,05</td></tr>
+            <tr><td>RMSE (test)</td><td>9,3 ans</td></tr>
+            <tr><td>RMSE d'un modèle qui prédit l'âge moyen</td><td>9,6 ans</td></tr>
+            <tr><td>MAE (test)</td><td>7,4 ans</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box warn fragment" data-step="3"><span class="label">Conclusion honnête</span>
+        <p class="small">L'expression de <span class="mono">NTHL1</span> ne prédit presque rien de l'âge. Ce n'est pas un échec de la méthode : c'est une réponse, et elle vaut d'être dite.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Question d'ouverture : votre modèle a un coût de 9 ans ; est-ce bien ? Par rapport à quoi ?</p>
+    <p><b>~6 min.</b> Le point clé est la comparaison à une baseline : prédire toujours l'âge moyen donne 9,6 ans de RMSE. Gagner 0,3 an n'est pas une découverte.</p>
+    <p>Le $R^2$ est borné entre 0 et 1 <i>sur les données d'entraînement</i>, parce que le modèle peut toujours faire aussi bien que la moyenne. Sur un jeu de test, il peut être négatif : c'est le signal d'un modèle pire que la moyenne. D'où le choix du RMSE, en années, pour la comparaison de modèles.</p>
+    <p>Nuance importante à garder : un $R^2$ faible ne dit pas que les gènes ne portent pas d'information sur l'âge, il dit que <i>cette</i> relation linéaire sur <i>ce</i> gène n'en extrait presque rien.</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression linéaire</p><h2>Le piège : plus de variables, moins de prédiction</h2></header>
+  <div class="cols w-6-4">
+    <svg id="fig-rmse" class="plot fragment" data-step="1" aria-label="RMSE sur le test pour un, dix et six cent quarante et un gènes, comparé à la prédiction de l'âge moyen"></svg>
+    <div class="stack">
+      <div class="box def"><span class="label">Même cible, plus de variables</span>
+        <p class="small">Les mêmes 895 patients, la même cible, mais on donne au modèle 1, 10 puis 641 gènes.</p>
+      </div>
+      <div class="box warn fragment" data-step="2"><span class="label">Sur-apprentissage</span>
+        <p class="small">Avec 641 gènes, le modèle apprend le bruit du jeu d'entraînement : il colle au train et se trompe de 40 ans sur le test.</p>
+        <p class="small">Ici : $R^2$ d'entraînement = 0,90, et RMSE de test = 41,6 ans.</p>
+      </div>
+      <p class="small fragment" data-step="3">Deux pistes : limiter le nombre de variables ou pénaliser les grands coefficients (régularisation).</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Question d'ouverture : si un gène prédit peu, est-ce que 641 gènes prédisent beaucoup ?</p>
+    <p><b>~5 min.</b> Faire lire les barres : 9,3 ans (1 gène), 9,2 ans (10 gènes), 41,6 ans (641 gènes), contre 9,6 ans pour un modèle constant. Au-delà d'une dizaine de variables, on fait pire que la moyenne.</p>
+    <p>Le mécanisme : avec autant de variables corrélées entre elles et seulement 895 patients, le modèle trouve des combinaisons qui expliquent parfaitement l'échantillon d'entraînement, bruit compris.</p>
+    <p>Ne pas développer la régularisation ici : faire expliquer pourquoi le test doit rester indépendant du choix des variables.</p>
+  </aside>
+</section>
+
+<section class="slide divider paper-grid" data-section="Régression logistique">
+  <span class="bignum">2</span>
+  <p class="eyebrow">Partie 2</p>
+  <h2>Régression logistique</h2>
+  <p class="lead">Prédire une classe : LUAD ou LUSC, et non plus un nombre.</p>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression logistique</p><h2>De la droite à une probabilité : la sigmoïde</h2></header>
+  <div class="cols w-6-4">
+    <svg id="fig-sigmoid" class="plot" aria-label="Sigmoïde, passant par 0,5 lorsque le score vaut 0"></svg>
+    <div class="stack">
+      <div class="box def"><span class="label">Du score à la probabilité</span>
+        <p class="small">Le score $z=\theta_0+\theta_1x$ peut prendre n'importe quelle valeur réelle. La sigmoïde le ramène entre 0 et 1 :</p>
+        <p>$$\hat p=\sigma(z)=\frac{1}{1+e^{-z}}$$</p>
+        <p class="small">Ici, $\hat p$ est la probabilité estimée de LUSC.</p>
+      </div>
+      <div class="box ex fragment" data-step="1"><span class="label">De la probabilité à la classe</span>
+        <p class="small">Au seuil de 0,5 : LUSC ($y=1$) si $z\ge 0$ ; LUAD ($y=0$) sinon.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><p>Demander pourquoi un score de −0,4 ne peut pas être une probabilité. Montrer la courbe dès le départ : en z = 0, σ(z) = 0,5. Quand le score augmente, la probabilité augmente. Le seuil de 0,5 peut être déplacé selon le coût des erreurs.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression logistique</p><h2>Donner une forte probabilité aux classes observées</h2></header>
+  <div class="cols">
+    <div class="stack">
+      <div class="box ex"><span class="label">Une tumeur</span>
+        <p class="small">Si elle est LUSC ($y_i=1$), le modèle donne à la bonne classe la probabilité $\hat p_i$ ; si elle est LUAD ($y_i=0$), il donne $1-\hat p_i$.</p>
+        <p class="center">$\hat p_i^{\,y_i}(1-\hat p_i)^{1-y_i}$</p>
+      </div>
+      <div class="box def fragment" data-step="1"><span class="label">Toutes les tumeurs : maximiser la vraisemblance</span>
+        <p class="center">$L(\theta)=\prod_{i=1}^n \hat p_i^{\,y_i}(1-\hat p_i)^{1-y_i}$</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="box prop fragment" data-step="2"><span class="label">Le log transforme le produit en somme</span>
+        <p class="small">On évite de multiplier beaucoup de petites probabilités. Le maximum ne change pas ; avec le signe moins on cherche un minimum.</p>
+        <p class="center">$J(\theta)=-\dfrac1n\ln L(\theta)$</p>
+        <p class="center small">$= -\dfrac1n\displaystyle\sum_i[y_i\ln\hat p_i+(1-y_i)\ln(1-\hat p_i)]$</p>
+      </div>
+      <p class="small fragment" data-step="3">Cette <b>log-loss</b> pénalise particulièrement les prédictions confiantes et fausses.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Prendre d’abord une tumeur : avec une probabilité LUSC de 0,9, quel facteur écrit-on si la tumeur est en fait LUAD ? Faire lire les exposants 0 et 1, puis multiplier les facteurs (observations supposées indépendantes selon le modèle). Le log est croissant et remplace le produit par une somme ; diviser par n ne change pas l’optimum. Transition : tourner les deux boutons et lire la log-loss.</p></aside>
+</section>
+
+<section class="slide" style="gap:16px">
+  <header><p class="eyebrow">Régression logistique</p><h2>Ajuster la sigmoïde : l’exemple NKX2-1</h2></header>
+  <div class="cols" style="align-items:start;gap:28px">
+    <svg id="fig-class" class="plot" aria-label="Probabilité de LUSC selon l’expression de NKX2-1, avec les classes observées"></svg>
+    <svg id="fig-class-loss" class="plot" style="cursor:grab;touch-action:none" aria-label="Surface 3D de log-loss pour les deux coefficients. Glisser pour tourner la vue."></svg>
+  </div>
+  <div class="cols" style="gap:28px">
+    <div class="ctrl"><label for="class-t0">$\theta_0$</label><input type="range" id="class-t0" min="-4" max="6" step="any" value="0.50"><output id="class-t0-out"></output></div>
+    <div class="ctrl"><label for="class-t1">$\theta_1$</label><input type="range" id="class-t1" min="-0.13" max="0.03" step="any" value="-0.020"><output id="class-t1-out"></output></div>
+  </div>
+  <div class="row" style="gap:12px">
+    <button type="button" class="btn primary" id="class-opt">Animer vers le minimum</button>
+    <span class="small">Log-loss (300 tumeurs) : <b id="class-loss-out">—</b></span>
+    <span class="small muted" style="margin-left:auto">Glisser pour tourner</span>
+    <button type="button" class="btn" id="class-orbit-left" aria-label="Tourner à gauche">↶</button>
+    <button type="button" class="btn" id="class-orbit-right" aria-label="Tourner à droite">↷</button>
+    <button type="button" class="btn" id="class-orbit-reset">Vue initiale</button>
+  </div>
+  <p class="small" style="min-height:1.38em"><strong id="class-opt-out" aria-live="polite"></strong></p>
+  <p class="small fragment" data-step="1">Sur 933 tumeurs : expression médiane de 2,1 (LUSC) contre 91,3 (LUAD) · 89,7 % bien classées sur les données d'ajustement.</p>
+  <aside class="notes"><p>Modifier les deux coefficients : le point rouge donne le coût du réglage courant sur la surface. Glisser sur le graphique pour changer de point de vue sans modifier les paramètres. « Animer vers le minimum » rejoint l’ajustement non pénalisé aux 300 tumeurs de la démo, y compris celles hors de la fenêtre x ≤ 200. Le mouvement n’est pas une descente de gradient. Le résultat de 89,7 % concerne l’ajustement séparé sur les 933 tumeurs ; ce n’est pas un score de test.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Régression logistique</p><h2>Évaluer une classification : bien plus qu'un pourcentage</h2></header>
+  <div class="cols">
+    <div class="stack">
+      <div class="box ex"><span class="label">Tous les gènes, jeu de test</span>
+        <table class="tbl" style="font-size:23px">
+          <thead><tr><th></th><th>prédit LUAD</th><th>prédit LUSC</th></tr></thead>
+          <tbody>
+            <tr><td><b>vrai LUAD</b></td><td>87</td><td>4</td></tr>
+            <tr><td><b>vrai LUSC</b></td><td>6</td><td>90</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Accuracy : <b>0,947</b> · baseline (toujours LUSC) : <b>0,513</b>.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="box def fragment" data-step="2"><span class="label">Ce que la matrice de confusion ajoute</span>
+        <p class="small">Deux erreurs symétriques, 4 et 6 : le modèle n'est pas biaisé vers une classe.</p>
+        <p class="small">Sur des classes déséquilibrées, un modèle qui prédit toujours la classe majoritaire obtient une accuracy flatteuse.</p>
+      </div>
+      <div class="box warn fragment" data-step="3"><span class="label">À retenir</span>
+        <p class="small">Toujours donner : accuracy, matrice de confusion, et comparaison à une baseline. Les courbes ROC et l'aire sous la courbe viennent avec les probabilités et statistiques.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>~6 min.</b> Faire calculer l'accuracy à partir de la table : (87 + 90) / 187 = 0,947.</p>
+    <p>Poser la question : si 95 % des tumeurs étaient des LUAD, quel score obtiendrait un modèle qui répond toujours « LUAD » ? Cela ouvre sur les métriques sensibles/spécifiques et sur l'importance du déséquilibre.</p>
+    <p>Le 0,947 vient d'un modèle multivarié ajusté sur 80 % des patients ; le gène unique en donne 0,897 sur les données d'ajustement. Les deux ne sont pas comparables directement.</p>
+  </aside>
+</section>
+
+<section class="slide lab">
+  <header><p class="eyebrow">Atelier 1 · 30 min</p><h2>Atelier notebook — régressions</h2></header>
+  <p class="lead"><code>pratique_regression_matrices.ipynb</code> · Ouvrir le notebook depuis le dossier des deux fichiers TSV.</p>
+  <div class="cols">
+    <div class="level"><h3>Tâche A · Régression linéaire</h3><p>Prédire l’âge au diagnostic à partir d’un gène. Comparer le RMSE à celui de la prédiction par l’âge moyen.</p></div>
+    <div class="level"><h3>Tâche B · Régression logistique</h3><p>Distinguer LUAD et LUSC. Lire les erreurs et comparer au modèle qui prédit toujours la classe majoritaire.</p></div>
+  </div>
+  <p class="small muted">Après l’atelier : pause de 15 min, puis calcul matriciel.</p>
+  <aside class="notes"><p>Laisser 30 min, puis faire une pause de 15 min. Les tâches C et D sont réservées au deuxième atelier.</p></aside>
+</section>
+
+<section class="slide divider paper-grid" data-section="Calcul matriciel">
+  <span class="bignum">3</span>
+  <p class="eyebrow">Partie 3</p>
+  <h2>Calcul matriciel</h2>
+  <p class="lead">Ce que la première heure a fait faire à la librairie, écrit une fois pour toutes.</p>
+</section>
+
+<section class="slide">
+  <span class="thread-tag coh">Exemple filé · TCGA</span>
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Notre tableau de données est déjà une matrice</h2></header>
+  <div class="cols w-6-4">
+    <div class="stack">
+      <div class="box def"><span class="label">Matrice</span>
+        <p class="small">Un tableau de $n$ lignes et $p$ colonnes de réels : $X \in \mathbb{R}^{n \times p}$. Le coefficient $x_{ij}$ est en ligne $i$, colonne $j$.</p>
+      </div>
+      <div class="box ex fragment" data-step="1"><span class="label">Deux fichiers, deux orientations</span>
+        <p class="small">Après dédoublonnage : <b>641 gènes × 933 échantillons</b>. Pour modéliser, on veut <b>933 patients × 641 gènes</b> : une transposition.</p>
+      </div>
+<pre class="code no-math fragment" data-step="2">df = pd.read_csv("tcga_luad_lusc_expression.tsv", sep="\t")
+df = df.drop_duplicates("geneName", keep=False)
+df = df.set_index("geneName").drop(columns=["geneID"])
+
+X = df.T                      <span class="c"># (933, 641) : (n, p)</span>
+X.shape
+y = clinique["Age_At_Diagnosis"].to_numpy()   <span class="c"># (933,)</span></pre>
+    </div>
+    <div class="stack">
+      <div class="box prop fragment" data-step="3"><span class="label">Convention</span>
+        <p class="small"><b>Un patient par ligne, une variable par colonne.</b> C'est la convention de scikit-learn (<span class="mono">n_samples × n_features</span>), et c'est celle des formules de la séance.</p>
+      </div>
+      <div class="box warn fragment" data-step="4"><span class="label">Piège</span>
+        <p class="small">Une matrice gènes × échantillons passée telle quelle à scikit-learn traite chaque <i>gène</i> comme un patient, sans aucune erreur.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Question d'ouverture : dans le tableau d'expression que vous avez chargé, qu'y a-t-il en ligne, qu'y a-t-il en colonne ?</p>
+    <p><b>~5 min.</b> Le fichier d'expression est orienté gènes en lignes, ce qui est naturel en biologie et inverse de la convention statistique. La transposition n'est pas une coquetterie : c'est elle qui permet d'écrire y ≈ Xθ.</p>
+    <p>Faire dire la forme à voix haute avant de l'afficher : (933, 641) pour X, (933,) pour y. Rappeler que numpy ne distingue pas ligne et colonne pour un tableau 1D.</p>
+    <p>Signaler les 38 âges manquants : la matrice a 933 lignes, mais la régression n'en utilisera que 895.</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>La transposée : les lignes deviennent les colonnes</h2></header>
+  <div class="cols w-6-4">
+    <svg id="fig-transpose" class="plot fragment" data-step="1" aria-label="Une matrice 3 par 4 et sa transposée 4 par 3, colonnes colorées"></svg>
+    <div class="stack">
+      <div class="box def fragment" data-step="2"><span class="label">Transposée</span>
+        <p class="small">La transposée de $A \in \mathbb{R}^{n \times p}$ est $A^\top \in \mathbb{R}^{p \times n}$, avec $(A^\top)_{ji} = a_{ij}$.</p>
+        <p class="small">La case ligne $i$, colonne $j$ passe en ligne $j$, colonne $i$. La diagonale ne bouge pas.</p>
+      </div>
+<pre class="code no-math fragment" data-step="3">A.shape    <span class="c"># (3, 4)</span>
+A.T.shape  <span class="c"># (4, 3)</span></pre>
+      <p class="small fragment" data-step="4">Propriétés : $(A^\top)^\top = A$ et $(AB)^\top = B^\top A^\top$ — l’ordre des facteurs change.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>~4 min.</b> Chaque colonne garde sa couleur : après transposition, elle devient une ligne. C'est exactement l'opération qui fait passer de « gènes × échantillons » à « patients × gènes ».</p>
+    <p>Faire anticiper la forme de Aᵀ avant de l'afficher.</p>
+    <p>Pour lire (AB)ᵀ = BᵀAᵀ, suivre une seule case : les deux écritures calculent la même somme de produits.</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Addition et multiplication par un réel</h2></header>
+  <div class="cols">
+    <div class="box def"><span class="label">Définitions</span>
+      <p class="small">Pour $A, B$ de <b>même taille</b> et $\lambda \in \mathbb{R}$ :</p>
+      <p>$(A + B)_{ij} = a_{ij} + b_{ij},\qquad (\lambda A)_{ij} = \lambda\, a_{ij}$</p>
+      <p class="small">Se font case par case. Ce sont les opérations du centrage et de la mise à l'échelle.</p>
+    </div>
+    <div class="stack">
+      <div class="box ex fragment" data-step="1"><span class="label">Sur nos données</span>
+        <p class="small">Changer d'unité : multiplier une colonne par un facteur.</p>
+        <p class="small">Centrer : soustraire à chaque colonne sa moyenne — c'est <span class="mono">X - X.mean(axis=0)</span>, une addition de matrices.</p>
+      </div>
+      <div class="box warn fragment" data-step="2"><span class="label">Deux pièges</span>
+        <p class="small">Des tailles différentes ne s'additionnent pas… sauf par « diffusion » (broadcasting), qui peut produire silencieusement une matrice de la mauvaise taille.</p>
+        <p class="small">Et <span class="mono">A * B</span> en numpy n'est <b>pas</b> le produit matriciel : c'est le produit case par case.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>~3 min.</b> Ces deux opérations sont celles que l'on fait sans y penser quand on standardise : centrer, puis diviser par l'écart-type.</p>
+    <p>Le broadcasting mérite un avertissement : c'est commode pour centrer, dangereux ailleurs. Un vecteur de forme (933,) soustrait à une matrice (933, 641) lève une erreur ; un vecteur (933, 1) soustrait à un vecteur (933,) donne silencieusement une matrice 933 × 933.</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Un aliment : calculer une somme pondérée</h2></header>
+  <div class="cols">
+    <div class="box ex"><span class="label">Pour 100 g de baguette · valeurs arrondies</span>
+      <table class="tbl"><thead><tr><th>Glucides</th><th>Protéines</th><th>Lipides</th></tr></thead>
+        <tbody><tr><td>56 g</td><td>9 g</td><td>1 g</td></tr><tr><td>4 kcal/g</td><td>4 kcal/g</td><td>9 kcal/g</td></tr></tbody></table>
+      <p class="small fragment" data-step="1">$56\times4+9\times4+1\times9=269$ kcal</p>
+    </div>
+    <div class="box def fragment" data-step="2"><span class="label">Le produit scalaire</span>
+      <p class="small">On multiplie les valeurs par les poids correspondants, puis on additionne.</p>
+      <p class="center">$x^\top\theta = \displaystyle\sum_{k=1}^p x_k\theta_k$</p>
+      <p class="small">Et si la table contenait mille aliments ?</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Faire le calcul une fois au tableau et demander ce qui se répète si on change d’aliment : mêmes poids, nouvelle ligne.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>L'énergie de plusieurs aliments</h2></header>
+  <div class="cols w-6-4">
+    <table class="tbl" style="font-size:24px">
+      <thead><tr><th>Pour 100&nbsp;g</th><th>Glucides</th><th>Protéines</th><th>Lipides</th><th class="fragment" data-step="3">Énergie</th></tr></thead>
+      <tbody>
+        <tr><td>Baguette</td><td>56&nbsp;g</td><td>9&nbsp;g</td><td>1&nbsp;g</td><td class="fragment" data-step="3">269&nbsp;kcal</td></tr>
+        <tr><td>Emmental</td><td>0&nbsp;g</td><td>28&nbsp;g</td><td>29&nbsp;g</td><td class="fragment" data-step="3">373&nbsp;kcal</td></tr>
+        <tr><td>Pomme</td><td>12&nbsp;g</td><td>0&nbsp;g</td><td>0&nbsp;g</td><td class="fragment" data-step="3">48&nbsp;kcal</td></tr>
+        <tr><td>Huile d'olive</td><td>0&nbsp;g</td><td>0&nbsp;g</td><td>100&nbsp;g</td><td class="fragment" data-step="3">900&nbsp;kcal</td></tr>
+      </tbody>
+    </table>
+    <div class="stack">
+      <div class="box ex fragment" data-step="1"><span class="label">Les mêmes poids pour chaque aliment</span>
+        <p class="small">$\theta = (4,4,9)^\top$ (kcal/g). Chaque ligne est un aliment ; chaque colonne est un nutriment.</p>
+      </div>
+      <p class="fragment" data-step="2">$$\underbrace{\begin{bmatrix} 56 & 9 & 1 \\ 0 & 28 & 29 \\ 12 & 0 & 0 \\ 0 & 0 & 100 \end{bmatrix}}_{X} \underbrace{\begin{bmatrix} 4 \\ 4 \\ 9 \end{bmatrix}}_{\theta} = {?}$$</p>
+      <p class="fragment" data-step="3">Un seul produit $Xθ$ donne les quatre totaux.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Valeurs arrondies, pour 100 g. Faire calculer l’énergie de l’emmental : 4 × 28 + 9 × 29 = 373 kcal. Lire le résultat (4 × 3)(3 × 1) → 4 × 1. Puis demander ce qu’il faudrait ajouter pour obtenir aussi les kJ.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Deux résultats par aliment : pourquoi ligne × colonne ?</h2></header>
+  <p class="small">On garde les quatre aliments. La <b>première colonne de poids</b> calcule l’énergie totale ; la <b>deuxième</b>, la part qui vient des lipides. Tout est en kcal.</p>
+  <div class="cols w-6-4">
+    <div class="stack" style="gap:12px">
+      <svg id="fig-food-product" class="plot" aria-label="Produit de la matrice aliments par les poids pour l’énergie totale et celle des lipides, en kcal ; sélection de la ligne et de la colonne"></svg>
+      <div class="row" style="flex-wrap:wrap" role="group" aria-label="Case du résultat à détailler">
+        <label for="food-row">Aliment</label><select id="food-row" class="btn"><option value="0">Baguette</option><option value="1">Emmental</option><option value="2">Pomme</option><option value="3">Huile d’olive</option></select>
+        <label for="food-col">Énergie</label><select id="food-col" class="btn"><option value="0">Totale</option><option value="1">Dont lipides</option></select>
+      </div>
+      <p class="small" id="food-calc" aria-live="polite"></p>
+    </div>
+    <div class="box def fragment" data-step="1"><span class="label">Chaque case résume un calcul</span>
+      <p class="small">Case $(i,j)$ : la <b>ligne $i$</b> choisit l’aliment ; la <b>colonne $j$</b> choisit les poids. On associe les termes par nutriment.</p>
+      <p class="center">$(AB)_{ij}=\displaystyle\sum_{k=1}^{p}a_{ik}b_{kj}$</p>
+      <p class="small">$(n\times p)(p\times q)\to n\times q$<br>Une dimension intérieure commune : ici les 3 nutriments.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Choisir Emmental puis « Dont lipides » : 0×0 + 28×0 + 29×9 = 261 kcal sur les 373 kcal au total. Poser la question inverse : pourquoi BA n’existe-t-il pas ici ? Les dimensions intérieures 2 et 4 diffèrent.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Une couche dense : une somme pondérée par neurone</h2></header>
+  <div class="cols w-6-4">
+    <svg id="fig-dense-nn" class="plot" aria-label="Couche dense avec trois entrées et deux sorties ; chaque entrée est reliée à chaque sortie"></svg>
+    <div class="stack">
+      <div class="box def"><span class="label">Trois entrées, deux sorties</span>
+        <p class="small">Chaque neurone de sortie reçoit les <b>trois entrées</b>, avec ses propres poids. Une colonne de $W$ par neurone de sortie : <b>un seul produit $xW$</b> pour les deux sommes.</p>
+        <p class="small demo-nn-equations">$z_1=x_1w_{11}+x_2w_{21}+x_3w_{31}$<br>$z_2=x_1w_{12}+x_2w_{22}+x_3w_{32}$</p>
+      </div>
+      <p class="small fragment" data-step="1">Avec $n$ patients en lignes de $X$, <b>$XW$</b> donne les deux scores pour chacun, avant biais et activation.</p>
+    </div>
+  </div>
+  <p class="small muted" style="font-size:23px">Note · Dans un réseau convolutif (CNN), les connexions locales et le partage des poids réduisent le nombre de paramètres et peuvent améliorer les performances, notamment sur les images.</p>
+  <aside class="notes"><p>Faire suivre les trois flèches vers la sortie z₁, puis les trois vers z₂. Faire compter les six poids. Un CNN ne garantit pas une meilleure performance : son avantage dépend de la structure des données et de la tâche.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Avant de multiplier, lire les formes</h2></header>
+  <p>En numpy : <span class="mono">A @ B</span> pour le produit, <span class="mono">A.T</span> pour la transposée, <span class="mono">A.shape</span> pour la forme. La plupart des erreurs viennent d'une <b>transposée oubliée</b>.</p>
+  <div class="cols">
+    <div class="box ex fragment" data-step="1"><span class="label">L'oubli visible</span>
+<pre class="code no-math">X @ W.T   <span class="c"># (933, 641) @ (641, 8) -> (933, 8)</span>
+X @ W     <span class="c"># ValueError : 641 != 8</span></pre>
+      <p class="small">Les dimensions intérieures diffèrent : numpy refuse. Facile à corriger.</p>
+    </div>
+    <div class="box warn fragment" data-step="2"><span class="label">L'oubli silencieux</span>
+      <p class="small">Si la matrice est carrée, elle et sa transposée ont la même forme : le produit s'exécute et renvoie des nombres faux.</p>
+      <p class="small">Même piège avec une expression gènes × échantillons : scikit-learn ne proteste pas.</p>
+    </div>
+  </div>
+  <p class="fragment" data-step="3">Réflexe : afficher <span class="mono">.shape</span> avant et après chaque produit, et vérifier une case à la main sur un petit exemple.</p>
+  <aside class="notes">
+    <p><b>~4 min.</b> Le cas visible est une chance : le message d'erreur donne la réponse. Le cas silencieux est le vrai danger, et c'est celui qui arrive avec les données réelles.</p>
+    <p>Faire le calcul sur un exemple 1 × 2 et une matrice 2 × 2 pour voir la différence entre XW et XWᵀ.</p>
+  </aside>
+</section>
+
+<section class="slide divider paper-grid" data-section="La régression en matrices">
+  <span class="bignum">4</span>
+  <p class="eyebrow">Partie 4</p>
+  <h2>La régression en matrices</h2>
+  <p class="lead">Toute la première heure, en une ligne.</p>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">La régression en matrices</p><h2>$y \approx X\theta$</h2></header>
+  <div class="cols w-6-4">
+    <div class="stack">
+      <p class="small">Pour chaque patient, $\theta_0 + \theta_1 x_i \approx y_i$. Empilés, ces 895 calculs s'écrivent :</p>
+      <p>$$\underbrace{\begin{bmatrix} 1 & x_1 \\ \vdots & \vdots \\ 1 & x_n \end{bmatrix}}_{X\ (n \times 2)}\underbrace{\begin{bmatrix} \theta_0 \\ \theta_1 \end{bmatrix}}_{\theta\ (2)}\approx \underbrace{\begin{bmatrix} y_1 \\ \vdots \\ y_n \end{bmatrix}}_{y\ (n)}$$</p>
+      <p class="small fragment" data-step="1">La colonne de 1 fait apparaître $\theta_0$ dans chaque prédiction.</p>
+    </div>
+    <div class="stack">
+      <div class="box def fragment" data-step="2"><span class="label">Coût : les résidus au carré</span>
+        <p class="small">$X\theta-y$ est le vecteur des écarts entre prédictions et observations. Multiplier sa transposée par lui-même additionne les carrés :</p>
+        <p class="small">$$d(\theta)=\frac{1}{n}(X\theta-y)^\top(X\theta-y)$$</p>
+      </div>
+      <div class="box prop fragment" data-step="3"><span class="label">Au minimum : gradient nul</span>
+        <p class="small">$$\nabla_\theta d(\theta)=\frac{2}{n}X^\top(X\theta-y)=\mathbf{0}$$</p>
+        <p class="small">Toutes les dérivées partielles s’annulent. Il reste à résoudre cette équation pour $\theta$.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>~5 min.</b> C'est la réponse à la question d'ouverture de la séance : avec 641 gènes et 933 patients, on n'écrit pas les équations à la main.</p>
+    <p>Faire nommer les dimensions à voix haute : pour un gène et la colonne de 1, X est 895 × 2, θ est de taille 2 et Xθ est de taille 895.</p>
+    <p>Rappeler que scikit-learn ajoute la colonne de 1 toute seule : c'est pour cela qu'on ne la voit pas dans le code, mais elle est là.</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Calcul matriciel</p><h2>Deux calculs du notebook, les mêmes produits</h2></header>
+  <div class="cols">
+    <div class="box ex"><span class="label">Tâche C · Toutes les corrélations</span>
+      <p class="small">Prendre les colonnes standardisées de $Z$ (écart-type d’échantillon). Chaque case de $Z^\top Z$ additionne les produits des valeurs de deux gènes, patient par patient.</p>
+      <p class="center">$\text{Corrélations}=\dfrac{Z^\top Z}{n-1}$</p>
+    </div>
+    <div class="box prop fragment" data-step="1"><span class="label">Tâche D · Retrouver les coefficients</span>
+      <p class="small">On retire le facteur $2/n$, puis on distribue $X^\top$ :</p>
+      <p class="center small">$$X^\top X\theta-X^\top y=\mathbf{0}$$</p>
+      <p class="small"><b>Équation normale</b></p>
+      <p class="center">$$(X^\top X)\theta=X^\top y$$</p>
+      <p class="small">On calcule les deux produits et on résout avec <code>np.linalg.solve</code>, puis on compare à scikit-learn.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Pas de démonstration nécessaire. Faire lire les formes des deux produits dans chaque tâche. Pour D, le notebook fournit les détails ; on se concentre sur la traduction avec @, .T et solve.</p></aside>
+</section>
+
+<section class="slide">
+  <header><p class="eyebrow">Synthèse</p><h2>À retenir</h2></header>
+  <div class="cols vcenter" style="font-size:27px">
+    <ol>
+      <li class="fragment">Un modèle linéaire prédit un nombre ; une régression logistique prédit une <b>probabilité</b> de classe.</li>
+      <li class="fragment">Ajuster, c'est minimiser un coût ; comparer, c'est toujours le faire <b>à une baseline</b>.</li>
+      <li class="fragment">$R^2$ n'est borné que sur les données d'entraînement ; le <b>RMSE</b>, en unités de la cible, se lit toujours.</li>
+      <li class="fragment">Trop de variables corrélées : le modèle apprend le bruit. Régulariser, c'est pénaliser la taille des coefficients.</li>
+    </ol>
+    <ol start="5">
+      <li class="fragment">Un tableau de données est une matrice $n \times p$ : un patient par ligne.</li>
+      <li class="fragment">Produit : $(n \times p)(p \times q) \to n \times q$, non commutatif ; <b>lire les formes</b> avant de multiplier.</li>
+      <li class="fragment">$y \approx X\theta$ : un produit matriciel prédit tous les patients d'un coup.</li>
+      <li class="fragment">Une couche dense calcule tous ses scores d’un coup avec un tableau de poids.</li>
+    </ol>
+  </div>
+  <aside class="notes"><p><b>~3 min.</b> Demander à deux ou trois personnes quelle idée leur servira le plus, et laquelle leur a semblé la plus abstraite.</p></aside>
+</section>
+
+<section class="slide paper-grid">
+  <header><p class="eyebrow">La suite</p><h2>Où tout cela resservira</h2></header>
+  <div class="stack vcenter" style="gap:36px">
+    <div class="cols" style="gap:28px 40px">
+      <div class="box prop"><span class="label">Séance suivante</span><p>Probabilités et statistiques : d'où viennent les données, et à quel point se fier à un coefficient.</p></div>
+      <div class="box prop"><span class="label">Plus tard dans le DU</span><p>ACP, signatures mutationnelles, réseaux de neurones : les mêmes produits matriciels, avec des matrices plus grandes.</p></div>
+    </div>
+    <p class="lead">Sur 933 tumeurs, l'expression de <span class="mono">NKX2-1</span> aide à distinguer LUAD et LUSC. Mais un gène, c'est un gène : combien de patients faudrait-il pour être sûr du résultat ?</p>
+  </div>
+  <aside class="notes"><p>Distribuer ou rappeler l'accès au notebook. Annoncer la séance probabilités et statistiques, qui répond à la question du haut de la slide : incertitude, intervalles, tests.</p></aside>
+</section>
+
+<section class="slide lab">
+  <header><p class="eyebrow">Atelier 2 · 30 min</p><h2>Atelier notebook — calcul matriciel</h2></header>
+  <p class="lead"><code>pratique_regression_matrices.ipynb</code> · Reprendre le même notebook.</p>
+  <div class="cols">
+    <div class="level"><h3>Tâche C · Corrélations</h3><p>Recalculer la matrice de corrélation avec un produit matriciel et vérifier le résultat avec pandas.</p></div>
+    <div class="level"><h3>Tâche D · Équation normale</h3><p>Former les deux produits, résoudre le système NumPy et comparer les coefficients à ceux de scikit-learn.</p></div>
+  </div>
+  <aside class="notes"><p>Laisser 30 min. Débriefer en demandant quelles lignes et colonnes entrent dans une case des produits.</p></aside>
+</section>
+
+</main>
+
+<script src="assets/plot.js"></script>
+<script src="assets/deck.js"></script>
+<script src="assets/seance2.js"></script>
+</body>
+</html>
