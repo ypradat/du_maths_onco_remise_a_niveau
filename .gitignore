@@ -1,3 +1,6 @@
 .DS_Store
 .ipynb_checkpoints/
+
+# Données de travail locales (non publiées) ; seules celles de data/ sont versionnées
 *.tsv
+!data/*.tsv
