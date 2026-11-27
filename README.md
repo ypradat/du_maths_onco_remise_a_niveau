@@ -15,7 +15,7 @@ Supports du cours de remise à niveau en mathématiques (DU Maths & Oncologie, 2
 **Sur Google Colab (recommandé)** — un compte Google suffit, rien à installer :
 
 1. cliquer sur le badge *Ouvrir dans Colab* ci-dessus ;
-2. exécuter la première cellule (« Préparation ») : elle télécharge les deux fichiers de données (~10 Mo)
+2. exécuter la cellule « Préparation » (§1.1) : elle télécharge les deux fichiers de données (~10 Mo)
    si besoin, et ne fait rien s'ils sont déjà présents ;
 3. `Fichier ▸ Enregistrer une copie dans Drive` pour conserver ses réponses — la copie ouverte depuis GitHub
    n'est pas enregistrée dans le dépôt ;
