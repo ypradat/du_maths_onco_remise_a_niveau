@@ -7,6 +7,8 @@ Supports du cours de remise à niveau en mathématiques (DU Maths & Oncologie, 2
 - **Diapositives** : [slides/02_regression_matrices.html](slides/02_regression_matrices.html) —
   en ligne sur <https://ypradat.github.io/du_maths_onco_remise_a_niveau/slides/02_regression_matrices.html>
 - **Notebook de pratique (étudiant)** : [pratique_regression_matrices_eleve.ipynb](pratique_regression_matrices_eleve.ipynb)
+- **Corrigé du notebook** : [corrige_regression_matrices.html](corrige_regression_matrices.html) (version rendue,
+  sorties incluses) · [pratique_regression_matrices.ipynb](pratique_regression_matrices.ipynb) (version exécutable)
 
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ypradat/du_maths_onco_remise_a_niveau/blob/main/pratique_regression_matrices_eleve.ipynb)
 
@@ -30,4 +32,5 @@ sorties enregistrées du corrigé ont été produites avec pandas 2.3.3 et sciki
 `data/tcga_luad_lusc_clinical.tsv` et `data/tcga_luad_lusc_expression.tsv` : 933 tumeurs pulmonaires du
 *The Cancer Genome Atlas* (LUAD et LUSC), expression de 641 gènes et variables cliniques. Données ouvertes.
 
-Le notebook de corrigé n'est pas publié.
+Le corrigé n'est pas exécutable en ligne : seule la version rendue (sorties déjà calculées) est destinée à la
+lecture ; la version `.ipynb` se lance en local comme le notebook étudiant.
